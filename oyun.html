@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Konu Tekrarı Oyunu</title>
+<style>
+  :root{
+    --bg:#0f1226; --bg2:#171b3a; --card:#1e2347; --line:#2c3366;
+    --txt:#eef1ff; --muted:#9aa3d4; --accent:#6c8bff; --accent2:#a06bff;
+    --ok:#34d399; --bad:#fb7185; --warn:#fbbf24; --shadow:0 10px 40px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+    background:radial-gradient(1200px 800px at 80% -10%,#27306b,transparent),
+               radial-gradient(900px 700px at -10% 110%,#3a2566,transparent),var(--bg);
+    color:var(--txt);min-height:100%}
+  .wrap{max-width:880px;margin:0 auto;padding:20px 16px 50px}
+  header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:800;font-size:20px}
+  .brand .logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));font-size:20px;box-shadow:var(--shadow)}
+  .langsel{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);padding:5px;border-radius:999px}
+  .langsel button{cursor:pointer;border:none;background:transparent;color:var(--muted);font-weight:700;
+    padding:7px 14px;border-radius:999px;font-size:13px}
+  .langsel button.active{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff}
+  .card{background:linear-gradient(180deg,var(--card),var(--bg2));border:1px solid var(--line);
+    border-radius:20px;padding:24px;box-shadow:var(--shadow)}
+  h1{font-size:25px;margin:0 0 8px} h2{font-size:18px;margin:0 0 14px}
+  p.sub{color:var(--muted);margin:0 0 18px;line-height:1.6}
+  label{font-size:13px;color:var(--muted);display:block;margin:0 0 6px}
+  input{width:100%;background:#11152f;border:1px solid var(--line);color:var(--txt);
+    border-radius:12px;padding:13px 14px;font-size:15px;outline:none;font-family:inherit}
+  input:focus{border-color:var(--accent)}
+  .btn{cursor:pointer;border:none;border-radius:14px;padding:14px 22px;font-size:15px;font-weight:700;color:#fff;
+    background:linear-gradient(135deg,var(--accent),var(--accent2));transition:.15s;box-shadow:var(--shadow)}
+  .btn:hover{filter:brightness(1.08)} .btn:active{transform:translateY(1px)}
+  .btn.ghost{background:#222a55;border:1px solid var(--line)}
+  .btn.sm{padding:10px 16px;font-size:13px}
+  .btn.block{width:100%}
+  .hidden{display:none!important}
+  .muted{color:var(--muted)} .center{text-align:center}
+  .spacer{height:14px}
+  .msg{font-size:13px;margin-top:10px;min-height:18px}
+  .msg.err{color:var(--bad)} .msg.ok{color:var(--ok)}
+  .divider{height:1px;background:var(--line);margin:18px 0}
+
+  /* progress */
+  .progwrap{margin-bottom:18px}
+  .progtop{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:8px}
+  .progbar{height:14px;background:#11152f;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+  .progbar>i{display:block;height:100%;width:0;border-radius:999px;
+    background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .4s ease}
+
+  /* game */
+  .subjbadge{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:14px;
+    padding:8px 16px;border-radius:999px;background:#222a55;border:1px solid var(--line);margin-bottom:14px}
+  .qcard{font-size:22px;font-weight:800;line-height:1.45;margin-bottom:20px}
+  .answers{display:grid;grid-template-columns:1fr 1fr;gap:13px}
+  @media(max-width:600px){.answers{grid-template-columns:1fr}}
+  .ans{cursor:pointer;text-align:left;background:#161b3c;border:2px solid var(--line);border-radius:16px;
+    padding:16px 16px;font-size:16px;font-weight:600;color:var(--txt);display:flex;gap:12px;align-items:center;transition:.12s}
+  .ans:hover{border-color:var(--accent);transform:translateY(-2px)}
+  .ans .lab{width:30px;height:30px;border-radius:9px;background:#2a3266;display:grid;place-items:center;font-weight:800;flex:0 0 auto}
+  .ans.correct{border-color:var(--ok);background:rgba(52,211,153,.16)}
+  .ans.wrong{border-color:var(--bad);background:rgba(251,113,133,.16)}
+  .ans.disabled{pointer-events:none;opacity:.9}
+
+  /* result */
+  .bigscore{font-size:52px;font-weight:900;background:linear-gradient(135deg,var(--accent),var(--accent2));
+    -webkit-background-clip:text;background-clip:text;color:transparent}
+  .codebox{margin:18px auto;max-width:360px;background:#11152f;border:2px dashed var(--accent);border-radius:16px;padding:20px}
+  .codebox .code{font-size:34px;font-weight:900;letter-spacing:6px;font-family:'Courier New',monospace;color:var(--warn)}
+
+  /* report */
+  #report{text-align:left;margin-top:6px}
+  .rsubj{margin:18px 0 10px;display:flex;justify-content:space-between;align-items:center;
+    font-weight:800;font-size:16px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+  .rsubj .sc{font-size:14px;color:var(--muted)}
+  .ritem{background:#141833;border:1px solid var(--line);border-left:5px solid var(--line);
+    border-radius:12px;padding:12px 14px;margin-bottom:8px}
+  .ritem.ok{border-left-color:var(--ok)} .ritem.no{border-left-color:var(--bad)}
+  .ritem .rq{font-weight:700;margin-bottom:8px}
+  .ritem .rq .mk{font-weight:900;margin-right:6px}
+  .ritem.ok .rq .mk{color:var(--ok)} .ritem.no .rq .mk{color:var(--bad)}
+  .ritem .ra{font-size:14px;line-height:1.5}
+  .ritem .ra b.bad{color:var(--bad)} .ritem .ra b.good{color:var(--ok)}
+  #fx{position:fixed;inset:0;pointer-events:none;z-index:40}
+  footer.foot{text-align:center;color:var(--muted);font-size:13px;margin-top:26px;font-weight:600}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><span class="logo">🎯</span> <span id="brandTitle">Konu Tekrarı Oyunu</span></div>
+    <div class="langsel" id="langsel">
+      <button data-l="tr" class="active">TR</button>
+      <button data-l="fr">FR</button>
+      <button data-l="en">EN</button>
+    </div>
+  </header>
+
+  <!-- LOGIN -->
+  <section id="login" class="card">
+    <h1 id="loginTitle"></h1>
+    <p class="sub" id="loginSub"></p>
+    <label id="lblUser"></label>
+    <input id="inpUser" autocomplete="off">
+    <div class="spacer"></div>
+    <label id="lblPass"></label>
+    <input id="inpPass" type="password" autocomplete="off">
+    <div class="spacer"></div>
+    <button class="btn block" id="loginBtn"></button>
+    <div class="msg" id="loginMsg"></div>
+  </section>
+
+  <!-- GAME -->
+  <section id="game" class="card hidden">
+    <div class="progwrap">
+      <div class="progtop"><span id="progLabel"></span><span id="progUser"></span></div>
+      <div class="progbar"><i id="progFill"></i></div>
+    </div>
+    <div class="subjbadge" id="subjBadge"></div>
+    <div class="qcard" id="qText"></div>
+    <div class="answers" id="answers"></div>
+    <div class="divider"></div>
+    <button class="btn ghost sm" id="exitBtn"></button>
+  </section>
+
+  <!-- RESULT -->
+  <section id="result" class="card center hidden">
+    <h1 id="rTitle"></h1>
+    <div class="bigscore" id="rScore"></div>
+    <div class="muted" id="rDetail"></div>
+    <div class="divider"></div>
+    <div id="rCodeWrap">
+      <p id="rCodeIntro" style="font-weight:700"></p>
+      <div class="codebox">
+        <div class="muted" id="rCodeLabel" style="font-size:13px;margin-bottom:8px"></div>
+        <div class="code" id="rCode"></div>
+      </div>
+      <button class="btn sm" id="copyBtn"></button>
+      <div class="msg ok center" id="copyMsg"></div>
+    </div>
+    <div class="divider"></div>
+    <button class="btn ghost sm" id="reportBtn"></button>
+    <div id="report" class="hidden"></div>
+    <div class="divider"></div>
+    <button class="btn ghost sm" id="rExitBtn"></button>
+  </section>
+
+  <footer class="foot">Atıl ÇELİK - EdTech Coordinator</footer>
+</div>
+
+<script>
+/* ===== 200 EŞSİZ KOD ===== */
+const CODES = ["8776142894","4983330495","0634240328","6903320843","9728685841","1274544377","9468525465","2130675759","0683510165","5034509091","8646538028","9142528388","6706906934","8781691555","9120685592","6188381734","0182061645","0301555941","2805894165","7136446143","3529414647","8840133673","1356350924","8336045146","4417392382","7167978711","3907408625","1085631510","3390957730","9821411097","4393338946","6503362688","1304566568","3474599557","2703811847","7204121854","6747116723","5942786991","4584083907","6361105840","6210459082","5910392712","8268784476","2513655360","7878295349","7322544735","3666688037","5338884461","7400883320","9167711362","2213409762","1929477254","0447273887","7130020706","0906911011","0934184262","9170915625","3970799845","5149601466","2406585073","0539631403","3622441919","6972510314","4334343188","8206751688","3320283606","6422122915","9344974796","9417324819","8150225745","7253265698","8611779415","5690093759","0595903772","9306917372","4526336476","7549388682","6977031487","3498988589","8607747643","8197605822","4660997644","9848667945","3714680845","3268213108","2454875570","4622095924","1942328405","7976616440","5320994063","5786073377","5373850950","6190859613","6490612125","8929840525","4381230861","3811814798","9255132917","4321579552","7571566411","0007547283","6650581500","4317707912","4645917940","0022716529","5972182393","2840744587","2970942992","3586886060","9198823869","1769198715","8072776202","6395715195","1922052742","8975416695","8987653447","9079522479","9708382763","6088493237","2555481230","7641783533","6858572567","6884901218","9102240380","3062544071","1342359981","5320092603","6866107933","9786209231","0951835483","6693506001","1388917310","7063979016","7013251452","6482565129","7137977914","2964602750","4510016500","1495967043","2712779789","5579058348","9639180225","7485267801","1612442316","0790524467","1441260616","8798606522","5069436967","0421855669","9579463225","0755234586","8445131873","1148896292","6975497631","8710897522","2185977813","8606278564","2839849531","9505890191","4896631769","8319660388","4489592532","0909851896","8560042390","9466278482","5181215094","3273002624","0678410774","9246273254","0422922971","0706529000","7144400376","9573659642","7159743693","0614498422","2980600149","0218168450","3515584456","2316592184","3551145204","8356103004","1808413943","3728120639","8904096657","0928641264","5384088290","4612052293","4955748172","6129499696","1369273849","3141181028","4442327113","1788416934","3654986948","3446551921","6102942498","6621009941","3859309296","0588893688","6382636495"];
+
+/* ===== ARAYÜZ METİNLERİ ===== */
+const T = {
+  tr:{ brand:"Konu Tekrarı Oyunu",
+    loginTitle:"Hoş geldin! 👋",
+    loginSub:"Bir kullanıcı adı ve şifre belirle. Bilgilerin sadece bu cihazda saklanır; daha sonra aynı şifreyle kaldığın yerden devam edebilirsin.",
+    lblUser:"Kullanıcı adı", lblPass:"Şifre", loginBtn:"Başla / Devam Et",
+    mErrEmpty:"Kullanıcı adı ve şifre boş olamaz.",
+    mErrPass:"Bu kullanıcı adı için şifre yanlış.",
+    mNew:"Yeni hesap oluşturuldu. Başarılar! 🚀",
+    mWelcome:"Tekrar hoş geldin! Kaldığın yerden devam ediyorsun.",
+    progLabel:"İlerleme", subjPrefix:"",
+    exit:"Çıkış (kaydedilir)",
+    rTitle:"Tebrikler, oyunu tamamladın! 🎉",
+    rDetail:(c)=>c+" / 90 doğru cevap",
+    rCodeIntro:"İşte senin eşsiz tamamlama kodun:",
+    rCodeLabel:"Bu kodu öğretmeninle paylaş",
+    copy:"Kodu Kopyala", copied:"Kopyalandı ✓",
+    reportShow:"📋 Cevap Raporunu Gör", reportHide:"📋 Raporu Gizle",
+    yourAns:"Senin cevabın", correctAns:"Doğru cevap", noAns:"(boş)",
+    rExit:"Çıkış", scoreWord:"PUAN" },
+  fr:{ brand:"Jeu de Révision",
+    loginTitle:"Bienvenue ! 👋",
+    loginSub:"Choisis un nom d'utilisateur et un mot de passe. Tes données sont enregistrées uniquement sur cet appareil ; tu pourras reprendre plus tard avec le même mot de passe.",
+    lblUser:"Nom d'utilisateur", lblPass:"Mot de passe", loginBtn:"Commencer / Continuer",
+    mErrEmpty:"Le nom d'utilisateur et le mot de passe sont obligatoires.",
+    mErrPass:"Mot de passe incorrect pour cet utilisateur.",
+    mNew:"Nouveau compte créé. Bonne chance ! 🚀",
+    mWelcome:"Bon retour ! Tu reprends où tu t'es arrêté.",
+    progLabel:"Progression", subjPrefix:"",
+    exit:"Quitter (sauvegardé)",
+    rTitle:"Bravo, tu as terminé le jeu ! 🎉",
+    rDetail:(c)=>c+" / 90 bonnes réponses",
+    rCodeIntro:"Voici ton code unique de réussite :",
+    rCodeLabel:"Partage ce code avec ton professeur",
+    copy:"Copier le code", copied:"Copié ✓",
+    reportShow:"📋 Voir le rapport des réponses", reportHide:"📋 Masquer le rapport",
+    yourAns:"Ta réponse", correctAns:"Bonne réponse", noAns:"(vide)",
+    rExit:"Quitter", scoreWord:"POINTS" },
+  en:{ brand:"Topic Review Game",
+    loginTitle:"Welcome! 👋",
+    loginSub:"Choose a username and password. Your data is stored only on this device; you can continue later with the same password.",
+    lblUser:"Username", lblPass:"Password", loginBtn:"Start / Continue",
+    mErrEmpty:"Username and password cannot be empty.",
+    mErrPass:"Wrong password for this username.",
+    mNew:"New account created. Good luck! 🚀",
+    mWelcome:"Welcome back! Continuing where you left off.",
+    progLabel:"Progress", subjPrefix:"",
+    exit:"Exit (saved)",
+    rTitle:"Congratulations, you finished the game! 🎉",
+    rDetail:(c)=>c+" / 90 correct answers",
+    rCodeIntro:"Here is your unique completion code:",
+    rCodeLabel:"Share this code with your teacher",
+    copy:"Copy code", copied:"Copied ✓",
+    reportShow:"📋 View answer report", reportHide:"📋 Hide report",
+    yourAns:"Your answer", correctAns:"Correct answer", noAns:"(empty)",
+    rExit:"Exit", scoreWord:"POINTS" }
+};
+
+/* ===== DERSLER (isim 3 dilde) ===== */
+const SUBJECTS = [
+  {id:"fizik", icon:"⚛️", name:{tr:"Fizik",fr:"Physique",en:"Physics"}},
+  {id:"kimya", icon:"🧪", name:{tr:"Kimya",fr:"Chimie",en:"Chemistry"}},
+  {id:"biyoloji", icon:"🧬", name:{tr:"Biyoloji",fr:"Biologie",en:"Biology"}},
+  {id:"matematik", icon:"🔢", name:{tr:"Matematik",fr:"Mathématiques",en:"Mathematics"}},
+  {id:"edebiyat", icon:"📚", name:{tr:"Türk Dili ve Edebiyatı",fr:"Langue et Littérature Turques",en:"Turkish Language & Literature"}},
+  {id:"fransizca", icon:"🇫🇷", name:{tr:"Fransızca",fr:"Français",en:"French"}},
+  {id:"ingilizce", icon:"🇬🇧", name:{tr:"İngilizce",fr:"Anglais",en:"English"}},
+  {id:"tarih", icon:"📜", name:{tr:"Tarih",fr:"Histoire",en:"History"}},
+  {id:"cografya", icon:"🌍", name:{tr:"Coğrafya",fr:"Géographie",en:"Geography"}}
+];
+
+/* ===== SORULAR (her ders 10 soru, 3 dil) ===== */
+const Q = {
+fizik:[
+ {c:1,q:{tr:"Aşağıdakilerden hangisi temel (esas) bir büyüklüktür?",fr:"Laquelle des grandeurs suivantes est une grandeur fondamentale ?",en:"Which of the following is a fundamental (base) quantity?"},o:{tr:["Hız","Kütle","Kuvvet","Enerji"],fr:["Vitesse","Masse","Force","Énergie"],en:["Speed","Mass","Force","Energy"]}},
+ {c:2,q:{tr:"Aşağıdakilerden hangisi skaler bir büyüklüktür?",fr:"Laquelle est une grandeur scalaire ?",en:"Which of the following is a scalar quantity?"},o:{tr:["Kuvvet","Hız","Kütle","İvme"],fr:["Force","Vitesse","Masse","Accélération"],en:["Force","Velocity","Mass","Acceleration"]}},
+ {c:2,q:{tr:"Uluslararası Birim Sistemi'nde (SI) kütlenin birimi nedir?",fr:"Quelle est l'unité de masse dans le Système international (SI) ?",en:"What is the SI unit of mass?"},o:{tr:["Newton","Gram","Kilogram","Litre"],fr:["Newton","Gramme","Kilogramme","Litre"],en:["Newton","Gram","Kilogram","Litre"]}},
+ {c:2,q:{tr:"Aşağıdakilerden hangisi maddenin ortak özelliğidir?",fr:"Laquelle est une propriété commune de la matière ?",en:"Which is a common property of matter?"},o:{tr:["Renk","Koku","Kütle","Sertlik"],fr:["Couleur","Odeur","Masse","Dureté"],en:["Colour","Smell","Mass","Hardness"]}},
+ {c:0,q:{tr:"Mutlak sıfır sıcaklığı kaç Kelvin'dir?",fr:"À combien de Kelvin correspond le zéro absolu ?",en:"What is absolute zero in Kelvin?"},o:{tr:["0 K","100 K","273 K","-273 K"],fr:["0 K","100 K","273 K","-273 K"],en:["0 K","100 K","273 K","-273 K"]}},
+ {c:0,q:{tr:"SI'de sürat (hız) birimi nedir?",fr:"Quelle est l'unité de vitesse en SI ?",en:"What is the SI unit of speed?"},o:{tr:["m/s","km","kg","saniye"],fr:["m/s","km","kg","seconde"],en:["m/s","km","kg","second"]}},
+ {c:1,q:{tr:"Yoğunluk hangi formülle hesaplanır?",fr:"Quelle formule donne la masse volumique (densité) ?",en:"Which formula gives density?"},o:{tr:["d = m × V","d = m / V","d = V / m","d = m + V"],fr:["d = m × V","d = m / V","d = V / m","d = m + V"],en:["d = m × V","d = m / V","d = V / m","d = m + V"]}},
+ {c:0,q:{tr:"SI'de ısı ve enerji birimi nedir?",fr:"Quelle est l'unité de chaleur et d'énergie en SI ?",en:"What is the SI unit of heat and energy?"},o:{tr:["Joule","Watt","Volt","Amper"],fr:["Joule","Watt","Volt","Ampère"],en:["Joule","Watt","Volt","Ampere"]}},
+ {c:1,q:{tr:"Sürtünme kuvveti hareketin hangi yönünde etki eder?",fr:"Dans quel sens agit la force de frottement ?",en:"In which direction does friction act?"},o:{tr:["Hareket yönünde","Harekete zıt yönde","Yukarı doğru","Aşağı doğru"],fr:["Dans le sens du mouvement","En sens opposé au mouvement","Vers le haut","Vers le bas"],en:["Same as the motion","Opposite to the motion","Upward","Downward"]}},
+ {c:0,q:{tr:"Elektrik yükünün SI birimi nedir?",fr:"Quelle est l'unité SI de charge électrique ?",en:"What is the SI unit of electric charge?"},o:{tr:["Coulomb","Joule","Newton","Pascal"],fr:["Coulomb","Joule","Newton","Pascal"],en:["Coulomb","Joule","Newton","Pascal"]}}
+],
+kimya:[
+ {c:1,q:{tr:"Atom çekirdeğinde hangi tanecikler bulunur?",fr:"Quelles particules se trouvent dans le noyau de l'atome ?",en:"Which particles are found in the atomic nucleus?"},o:{tr:["Proton ve elektron","Proton ve nötron","Elektron ve nötron","Sadece elektron"],fr:["Proton et électron","Proton et neutron","Électron et neutron","Seulement des électrons"],en:["Proton and electron","Proton and neutron","Electron and neutron","Only electrons"]}},
+ {c:1,q:{tr:"Periyodik sistemi düzenleyen bilim insanı kimdir?",fr:"Quel scientifique a organisé le tableau périodique ?",en:"Who organised the periodic table?"},o:{tr:["Newton","Mendeleyev","Einstein","Dalton"],fr:["Newton","Mendeleïev","Einstein","Dalton"],en:["Newton","Mendeleev","Einstein","Dalton"]}},
+ {c:1,q:{tr:"Suyun kimyasal formülü nedir?",fr:"Quelle est la formule chimique de l'eau ?",en:"What is the chemical formula of water?"},o:{tr:["CO₂","H₂O","O₂","NaCl"],fr:["CO₂","H₂O","O₂","NaCl"],en:["CO₂","H₂O","O₂","NaCl"]}},
+ {c:1,q:{tr:"Bir atomun proton sayısına ne ad verilir?",fr:"Comment appelle-t-on le nombre de protons d'un atome ?",en:"What is the number of protons in an atom called?"},o:{tr:["Kütle numarası","Atom numarası","Nötron sayısı","Değerlik"],fr:["Nombre de masse","Numéro atomique","Nombre de neutrons","Valence"],en:["Mass number","Atomic number","Neutron number","Valence"]}},
+ {c:2,q:{tr:"Aşağıdakilerden hangisi bir soy gazdır?",fr:"Lequel des éléments suivants est un gaz noble ?",en:"Which of the following is a noble gas?"},o:{tr:["Oksijen","Azot","Helyum","Klor"],fr:["Oxygène","Azote","Hélium","Chlore"],en:["Oxygen","Nitrogen","Helium","Chlorine"]}},
+ {c:0,q:{tr:"Asitler sulu çözeltide hangi iyonu verir?",fr:"Quel ion les acides libèrent-ils en solution aqueuse ?",en:"Which ion do acids release in aqueous solution?"},o:{tr:["H⁺","OH⁻","Na⁺","Cl⁻"],fr:["H⁺","OH⁻","Na⁺","Cl⁻"],en:["H⁺","OH⁻","Na⁺","Cl⁻"]}},
+ {c:2,q:{tr:"pH değeri 7 olan bir çözelti nasıldır?",fr:"Comment est une solution dont le pH est 7 ?",en:"A solution with a pH of 7 is:"},o:{tr:["Asidik","Bazik","Nötr","Tuzlu"],fr:["Acide","Basique","Neutre","Salée"],en:["Acidic","Basic","Neutral","Salty"]}},
+ {c:1,q:{tr:"Sofra tuzu (NaCl) hangi tür bağ içerir?",fr:"Quel type de liaison contient le sel de table (NaCl) ?",en:"What type of bond does table salt (NaCl) have?"},o:{tr:["Kovalent bağ","İyonik bağ","Metalik bağ","Hidrojen bağı"],fr:["Liaison covalente","Liaison ionique","Liaison métallique","Liaison hydrogène"],en:["Covalent bond","Ionic bond","Metallic bond","Hydrogen bond"]}},
+ {c:2,q:{tr:"Bir madde hâl değiştirdiğinde kütlesi nasıl olur?",fr:"Que devient la masse d'une substance lors d'un changement d'état ?",en:"What happens to the mass of a substance during a change of state?"},o:{tr:["Artar","Azalır","Değişmez","Sıfırlanır"],fr:["Elle augmente","Elle diminue","Elle reste constante","Elle devient nulle"],en:["Increases","Decreases","Stays the same","Becomes zero"]}},
+ {c:2,q:{tr:"Sodyum elementinin sembolü nedir?",fr:"Quel est le symbole de l'élément sodium ?",en:"What is the symbol of the element sodium?"},o:{tr:["S","So","Na","Sd"],fr:["S","So","Na","Sd"],en:["S","So","Na","Sd"]}}
+],
+biyoloji:[
+ {c:1,q:{tr:"Canlıların temel yapı ve görev birimi nedir?",fr:"Quelle est l'unité fondamentale de structure et de fonction des êtres vivants ?",en:"What is the basic unit of structure and function of living things?"},o:{tr:["Doku","Hücre","Organ","Sistem"],fr:["Le tissu","La cellule","L'organe","Le système"],en:["Tissue","Cell","Organ","System"]}},
+ {c:1,q:{tr:"Bitki hücresinde bulunup hayvan hücresinde bulunmayan yapı hangisidir?",fr:"Quelle structure existe dans la cellule végétale mais pas dans la cellule animale ?",en:"Which structure is found in plant cells but not in animal cells?"},o:{tr:["Çekirdek","Hücre duvarı","Mitokondri","Ribozom"],fr:["Le noyau","La paroi cellulaire","La mitochondrie","Le ribosome"],en:["Nucleus","Cell wall","Mitochondrion","Ribosome"]}},
+ {c:0,q:{tr:"Hücrenin yönetim merkezi olan organel hangisidir?",fr:"Quel organite est le centre de contrôle de la cellule ?",en:"Which organelle is the control centre of the cell?"},o:{tr:["Çekirdek","Mitokondri","Ribozom","Koful"],fr:["Le noyau","La mitochondrie","Le ribosome","La vacuole"],en:["Nucleus","Mitochondrion","Ribosome","Vacuole"]}},
+ {c:1,q:{tr:"Fotosentez hangi organelde gerçekleşir?",fr:"Dans quel organite a lieu la photosynthèse ?",en:"In which organelle does photosynthesis occur?"},o:{tr:["Mitokondri","Kloroplast","Çekirdek","Ribozom"],fr:["La mitochondrie","Le chloroplaste","Le noyau","Le ribosome"],en:["Mitochondrion","Chloroplast","Nucleus","Ribosome"]}},
+ {c:0,q:{tr:"DNA'nın açılımı aşağıdakilerden hangisidir?",fr:"Que signifie l'abréviation ADN (DNA) ?",en:"What does DNA stand for?"},o:{tr:["Deoksiribonükleik asit","Ribonükleik asit","Diamino asit","Dinükleik asit"],fr:["Acide désoxyribonucléique","Acide ribonucléique","Acide diaminé","Acide dinucléique"],en:["Deoxyribonucleic acid","Ribonucleic acid","Diamino acid","Dinucleic acid"]}},
+ {c:1,q:{tr:"Hücrede enerji üretiminden (solunum) sorumlu organel hangisidir?",fr:"Quel organite est responsable de la production d'énergie (respiration) ?",en:"Which organelle is responsible for energy production (respiration)?"},o:{tr:["Kloroplast","Mitokondri","Çekirdek","Lizozom"],fr:["Le chloroplaste","La mitochondrie","Le noyau","Le lysosome"],en:["Chloroplast","Mitochondrion","Nucleus","Lysosome"]}},
+ {c:0,q:{tr:"Canlıların sınıflandırılmasında en küçük birim nedir?",fr:"Quelle est la plus petite unité de classification des êtres vivants ?",en:"What is the smallest unit of classification of living things?"},o:{tr:["Tür","Cins","Familya","Sınıf"],fr:["L'espèce","Le genre","La famille","La classe"],en:["Species","Genus","Family","Class"]}},
+ {c:1,q:{tr:"Proteinlerin yapı birimi nedir?",fr:"Quelle est l'unité de base des protéines ?",en:"What is the building block of proteins?"},o:{tr:["Glikoz","Aminoasit","Yağ asidi","Nükleotit"],fr:["Le glucose","L'acide aminé","L'acide gras","Le nucléotide"],en:["Glucose","Amino acid","Fatty acid","Nucleotide"]}},
+ {c:1,q:{tr:"Aşağıdakilerden hangisi prokaryot bir canlıdır?",fr:"Lequel des suivants est un organisme procaryote ?",en:"Which of the following is a prokaryotic organism?"},o:{tr:["Maya","Bakteri","Amip","Bitki"],fr:["La levure","La bactérie","L'amibe","La plante"],en:["Yeast","Bacterium","Amoeba","Plant"]}},
+ {c:2,q:{tr:"Kanın pıhtılaşmasını sağlayan kan hücresi hangisidir?",fr:"Quelle cellule sanguine assure la coagulation du sang ?",en:"Which blood cell enables blood clotting?"},o:{tr:["Alyuvar","Akyuvar","Trombosit (kan pulcuğu)","Plazma"],fr:["Le globule rouge","Le globule blanc","La plaquette","Le plasma"],en:["Red blood cell","White blood cell","Platelet","Plasma"]}}
+],
+matematik:[
+ {c:1,q:{tr:"2x + 6 = 14 denkleminde x kaçtır?",fr:"Dans l'équation 2x + 6 = 14, que vaut x ?",en:"In the equation 2x + 6 = 14, what is x?"},o:{tr:["2","4","6","8"],fr:["2","4","6","8"],en:["2","4","6","8"]}},
+ {c:1,q:{tr:"A = {1, 2, 3, 4} kümesinin eleman sayısı kaçtır?",fr:"Combien d'éléments possède l'ensemble A = {1, 2, 3, 4} ?",en:"How many elements does the set A = {1, 2, 3, 4} have?"},o:{tr:["3","4","5","6"],fr:["3","4","5","6"],en:["3","4","5","6"]}},
+ {c:1,q:{tr:"Bir üçgenin iç açılarının toplamı kaç derecedir?",fr:"Quelle est la somme des angles intérieurs d'un triangle ?",en:"What is the sum of the interior angles of a triangle?"},o:{tr:["90°","180°","270°","360°"],fr:["90°","180°","270°","360°"],en:["90°","180°","270°","360°"]}},
+ {c:2,q:{tr:"|−7| (mutlak değer) kaçtır?",fr:"Que vaut |−7| (valeur absolue) ?",en:"What is |−7| (absolute value)?"},o:{tr:["−7","0","7","14"],fr:["−7","0","7","14"],en:["−7","0","7","14"]}},
+ {c:2,q:{tr:"3² + 4² işleminin sonucu kaçtır?",fr:"Quel est le résultat de 3² + 4² ?",en:"What is the result of 3² + 4²?"},o:{tr:["7","12","25","49"],fr:["7","12","25","49"],en:["7","12","25","49"]}},
+ {c:2,q:{tr:"√81 kaçtır?",fr:"Que vaut √81 ?",en:"What is √81?"},o:{tr:["7","8","9","81"],fr:["7","8","9","81"],en:["7","8","9","81"]}},
+ {c:1,q:{tr:"İki kümenin ortak elemanlarından oluşan kümeye ne ad verilir?",fr:"Comment appelle-t-on l'ensemble des éléments communs à deux ensembles ?",en:"What is the set of common elements of two sets called?"},o:{tr:["Birleşim","Kesişim","Fark","Tümleyen"],fr:["L'union","L'intersection","La différence","Le complémentaire"],en:["Union","Intersection","Difference","Complement"]}},
+ {c:1,q:{tr:"0,5 ondalık sayısının kesir karşılığı nedir?",fr:"Quelle est la fraction équivalente à 0,5 ?",en:"What is 0.5 as a fraction?"},o:{tr:["1/4","1/2","2/3","1/5"],fr:["1/4","1/2","2/3","1/5"],en:["1/4","1/2","2/3","1/5"]}},
+ {c:2,q:{tr:"f(x) = 2x + 1 ise f(3) kaçtır?",fr:"Si f(x) = 2x + 1, que vaut f(3) ?",en:"If f(x) = 2x + 1, what is f(3)?"},o:{tr:["5","6","7","9"],fr:["5","6","7","9"],en:["5","6","7","9"]}},
+ {c:1,q:{tr:"Karesi 49 olan pozitif tam sayı kaçtır?",fr:"Quel est l'entier positif dont le carré vaut 49 ?",en:"Which positive integer has a square of 49?"},o:{tr:["6","7","8","9"],fr:["6","7","8","9"],en:["6","7","8","9"]}}
+],
+edebiyat:[
+ {c:0,q:{tr:"Türkçe bir cümlenin temel ögeleri hangileridir?",fr:"Quels sont les éléments principaux d'une phrase turque ?",en:"What are the main elements of a Turkish sentence?"},o:{tr:["Özne ve yüklem","Nesne ve zarf","Sıfat ve isim","Edat ve bağlaç"],fr:["Sujet et verbe","Complément et adverbe","Adjectif et nom","Préposition et conjonction"],en:["Subject and predicate","Object and adverb","Adjective and noun","Preposition and conjunction"]}},
+ {c:1,q:{tr:"\"Kalem\" sözcüğü kaç hecelidir?",fr:"Combien de syllabes a le mot turc « kalem » ?",en:"How many syllables does the Turkish word “kalem” have?"},o:{tr:["1","2","3","4"],fr:["1","2","3","4"],en:["1","2","3","4"]}},
+ {c:1,q:{tr:"Türk alfabesinde kaç harf vardır?",fr:"Combien de lettres compte l'alphabet turc ?",en:"How many letters are in the Turkish alphabet?"},o:{tr:["26","29","31","33"],fr:["26","29","31","33"],en:["26","29","31","33"]}},
+ {c:2,q:{tr:"Türkçede kaç ünlü (sesli) harf vardır?",fr:"Combien de voyelles compte la langue turque ?",en:"How many vowels does Turkish have?"},o:{tr:["5","7","8","10"],fr:["5","7","8","10"],en:["5","7","8","10"]}},
+ {c:1,q:{tr:"Olay, kişi, yer ve zaman ögelerinin bulunduğu kısa anlatı türü hangisidir?",fr:"Quel genre court raconte un événement avec des personnages, un lieu et un temps ?",en:"Which short narrative genre tells an event with characters, place and time?"},o:{tr:["Şiir","Hikâye","Deneme","Makale"],fr:["Le poème","La nouvelle (le récit)","L'essai","L'article"],en:["Poem","Short story","Essay","Article"]}},
+ {c:1,q:{tr:"\"Mavi gökyüzü\" tamlamasında \"mavi\" sözcüğünün türü nedir?",fr:"Dans « mavi gökyüzü » (ciel bleu), quelle est la nature du mot « mavi » (bleu) ?",en:"In “mavi gökyüzü” (blue sky), what part of speech is “mavi” (blue)?"},o:{tr:["İsim","Sıfat","Fiil","Zarf"],fr:["Nom","Adjectif","Verbe","Adverbe"],en:["Noun","Adjective","Verb","Adverb"]}},
+ {c:1,q:{tr:"Şiirde dize sonlarındaki ses benzerliğine ne ad verilir?",fr:"Comment appelle-t-on la similitude de sons à la fin des vers ?",en:"What is the similarity of sounds at the end of poem lines called?"},o:{tr:["Ölçü","Uyak (kafiye)","Redif","Mısra"],fr:["Le mètre","La rime","Le refrain","Le vers"],en:["Metre","Rhyme","Refrain","Line"]}},
+ {c:1,q:{tr:"\"Kitabı okudum.\" cümlesinde \"kitabı\" sözcüğü hangi ögedir?",fr:"Dans « Kitabı okudum » (J'ai lu le livre), quelle est la fonction de « kitabı » ?",en:"In “Kitabı okudum” (I read the book), what is the function of “kitabı”?"},o:{tr:["Özne","Nesne","Zarf tümleci","Yüklem"],fr:["Sujet","Complément d'objet","Complément circonstanciel","Verbe"],en:["Subject","Object","Adverbial","Predicate"]}},
+ {c:1,q:{tr:"\"Uzun\" sözcüğünün karşıt (zıt) anlamlısı nedir?",fr:"Quel est l'antonyme du mot turc « uzun » (long) ?",en:"What is the antonym of the Turkish word “uzun” (long)?"},o:{tr:["Geniş","Kısa","Kalın","Derin"],fr:["Large","Court","Épais","Profond"],en:["Wide","Short","Thick","Deep"]}},
+ {c:1,q:{tr:"Bir sözcüğün gerçek anlamı dışında benzetme yoluyla kullanılmasına ne denir?",fr:"Comment appelle-t-on l'emploi figuré (imagé) d'un mot ?",en:"What is the figurative (non-literal) use of a word called?"},o:{tr:["Gerçek anlam","Mecaz anlam","Terim anlam","Eş anlam"],fr:["Sens propre","Sens figuré","Sens technique","Synonyme"],en:["Literal meaning","Figurative meaning","Technical meaning","Synonym"]}}
+],
+fransizca:[
+ {c:1,q:{tr:"« Bonjour » ne demektir?",fr:"Que signifie « Bonjour » ?",en:"What does « Bonjour » mean?"},o:{tr:["Hoşça kal","Merhaba / Günaydın","Teşekkürler","Lütfen"],fr:["Au revoir","Bonjour / Salut","Merci","S'il vous plaît"],en:["Goodbye","Hello / Good morning","Thank you","Please"]}},
+ {c:2,q:{tr:"« Merci » ne demektir?",fr:"Que signifie « Merci » ?",en:"What does « Merci » mean?"},o:{tr:["Evet","Hayır","Teşekkürler","Affedersiniz"],fr:["Oui","Non","Merci (remercier)","Pardon"],en:["Yes","No","Thank you","Excuse me"]}},
+ {c:1,q:{tr:"« un chat » ne demektir?",fr:"Que désigne « un chat » ?",en:"What does « un chat » mean?"},o:{tr:["Bir köpek","Bir kedi","Bir kuş","Bir balık"],fr:["Un chien","Un chat","Un oiseau","Un poisson"],en:["A dog","A cat","A bird","A fish"]}},
+ {c:1,q:{tr:"« Comment ça va ? » ne anlama gelir?",fr:"Que veut dire « Comment ça va ? »",en:"What does « Comment ça va ? » mean?"},o:{tr:["Adın ne?","Nasılsın?","Kaç yaşındasın?","Nerelisin?"],fr:["Comment t'appelles-tu ?","Comment vas-tu ?","Quel âge as-tu ?","D'où viens-tu ?"],en:["What's your name?","How are you?","How old are you?","Where are you from?"]}},
+ {c:1,q:{tr:"Fransızca « trois » hangi sayıdır?",fr:"Quel nombre est « trois » ?",en:"Which number is « trois »?"},o:{tr:["2","3","4","5"],fr:["2","3","4","5"],en:["2","3","4","5"]}},
+ {c:1,q:{tr:"« Au revoir » ne demektir?",fr:"Que signifie « Au revoir » ?",en:"What does « Au revoir » mean?"},o:{tr:["Merhaba","Hoşça kal","Teşekkürler","Evet"],fr:["Bonjour","Au revoir","Merci","Oui"],en:["Hello","Goodbye","Thank you","Yes"]}},
+ {c:1,q:{tr:"« le soleil » ne demektir?",fr:"Que désigne « le soleil » ?",en:"What does « le soleil » mean?"},o:{tr:["Ay","Güneş","Yıldız","Deniz"],fr:["La lune","Le soleil","L'étoile","La mer"],en:["The moon","The sun","The star","The sea"]}},
+ {c:0,q:{tr:"« Je m'appelle... » ifadesi ne için kullanılır?",fr:"À quoi sert l'expression « Je m'appelle... » ?",en:"What is « Je m'appelle... » used for?"},o:{tr:["İsmini söylemek","Yaş sormak","Selamlaşmak","Teşekkür etmek"],fr:["Dire son nom","Demander l'âge","Saluer","Remercier"],en:["Saying your name","Asking age","Greeting","Thanking"]}},
+ {c:1,q:{tr:"« rouge » hangi renktir?",fr:"Quelle couleur est « rouge » ?",en:"Which colour is « rouge »?"},o:{tr:["Mavi","Kırmızı","Yeşil","Sarı"],fr:["Bleu","Rouge","Vert","Jaune"],en:["Blue","Red","Green","Yellow"]}},
+ {c:0,q:{tr:"« oui » ne demektir?",fr:"Que signifie « oui » ?",en:"What does « oui » mean?"},o:{tr:["Evet","Hayır","Belki","Asla"],fr:["Oui","Non","Peut-être","Jamais"],en:["Yes","No","Maybe","Never"]}}
+],
+ingilizce:[
+ {c:1,q:{tr:"Doğru olanı seç: \"She ___ a teacher.\"",fr:"Choisis la bonne réponse : « She ___ a teacher. »",en:"Choose the correct option: “She ___ a teacher.”"},o:{tr:["am","is","are","be"],fr:["am","is","are","be"],en:["am","is","are","be"]}},
+ {c:2,q:{tr:"\"child\" sözcüğünün çoğulu nedir?",fr:"Quel est le pluriel de « child » ?",en:"What is the plural of “child”?"},o:{tr:["childs","childes","children","childies"],fr:["childs","childes","children","childies"],en:["childs","childes","children","childies"]}},
+ {c:1,q:{tr:"\"go\" fiilinin geçmiş hâli (past) nedir?",fr:"Quel est le passé du verbe « go » ?",en:"What is the past tense of “go”?"},o:{tr:["goed","went","gone","goes"],fr:["goed","went","gone","goes"],en:["goed","went","gone","goes"]}},
+ {c:0,q:{tr:"Boşluğu doldur: \"I ___ to school every day.\"",fr:"Complète : « I ___ to school every day. »",en:"Fill in the blank: “I ___ to school every day.”"},o:{tr:["go","goes","going","gone"],fr:["go","goes","going","gone"],en:["go","goes","going","gone"]}},
+ {c:1,q:{tr:"Hangisi bir renktir?",fr:"Lequel est une couleur (en anglais) ?",en:"Which one is a colour?"},o:{tr:["table","blue","run","happy"],fr:["table","blue","run","happy"],en:["table","blue","run","happy"]}},
+ {c:1,q:{tr:"\"big\" sözcüğünün zıt anlamlısı nedir?",fr:"Quel est le contraire de « big » ?",en:"What is the opposite of “big”?"},o:{tr:["tall","small","long","wide"],fr:["tall","small","long","wide"],en:["tall","small","long","wide"]}},
+ {c:2,q:{tr:"Boşluğu doldur: \"They ___ playing football.\"",fr:"Complète : « They ___ playing football. »",en:"Fill in the blank: “They ___ playing football.”"},o:{tr:["is","am","are","be"],fr:["is","am","are","be"],en:["is","am","are","be"]}},
+ {c:1,q:{tr:"Doğru tanımlığı (article) seç: \"___ apple\"",fr:"Choisis le bon article : « ___ apple »",en:"Choose the correct article: “___ apple”"},o:{tr:["a","an","the","-"],fr:["a","an","the","-"],en:["a","an","the","-"]}},
+ {c:2,q:{tr:"\"eat\" fiilinin geçmiş hâli nedir?",fr:"Quel est le passé du verbe « eat » ?",en:"What is the past tense of “eat”?"},o:{tr:["eated","eat","ate","eaten"],fr:["eated","eat","ate","eaten"],en:["eated","eat","ate","eaten"]}},
+ {c:1,q:{tr:"Boşluğu doldur: \"He has two ___.\"",fr:"Complète : « He has two ___. »",en:"Fill in the blank: “He has two ___.”"},o:{tr:["book","books","bookes","booking"],fr:["book","books","bookes","booking"],en:["book","books","bookes","booking"]}}
+],
+tarih:[
+ {c:1,q:{tr:"Yazıyı icat ederek tarihî çağları başlatan uygarlık hangisidir?",fr:"Quelle civilisation a inventé l'écriture, débutant l'Histoire ?",en:"Which civilisation invented writing, beginning recorded history?"},o:{tr:["Mısırlılar","Sümerler","Hititler","Persler"],fr:["Les Égyptiens","Les Sumériens","Les Hittites","Les Perses"],en:["Egyptians","Sumerians","Hittites","Persians"]}},
+ {c:1,q:{tr:"Tarihte bilinen ilk Türk devleti hangisidir?",fr:"Quel est le premier État turc connu de l'Histoire ?",en:"What is the first known Turkish state?"},o:{tr:["Göktürkler","Asya (Büyük) Hun Devleti","Uygurlar","Selçuklular"],fr:["Les Köktürks","L'Empire (grand) Hun d'Asie","Les Ouïghours","Les Seldjoukides"],en:["Göktürks","Asian (Great) Hun Empire","Uyghurs","Seljuks"]}},
+ {c:2,q:{tr:"Türklerin kullandığı ilk millî alfabe hangisidir?",fr:"Quel est le premier alphabet national des Turcs ?",en:"What is the first national Turkish alphabet?"},o:{tr:["Arap alfabesi","Latin alfabesi","Göktürk (Orhun) alfabesi","Kiril alfabesi"],fr:["L'alphabet arabe","L'alphabet latin","L'alphabet köktürk (Orkhon)","L'alphabet cyrillique"],en:["Arabic alphabet","Latin alphabet","Göktürk (Orkhon) alphabet","Cyrillic alphabet"]}},
+ {c:1,q:{tr:"İslamiyet hangi şehirde doğmuştur?",fr:"Dans quelle ville l'islam est-il né ?",en:"In which city was Islam born?"},o:{tr:["Medine","Mekke","Kudüs","Şam"],fr:["Médine","La Mecque","Jérusalem","Damas"],en:["Medina","Mecca","Jerusalem","Damascus"]}},
+ {c:0,q:{tr:"Tarih öncesi devirlerin ilki hangisidir?",fr:"Quelle est la première période préhistorique ?",en:"Which is the first prehistoric period?"},o:{tr:["Taş Devri","Tunç Devri","Demir Devri","Bakır Devri"],fr:["L'âge de la pierre","L'âge du bronze","L'âge du fer","L'âge du cuivre"],en:["Stone Age","Bronze Age","Iron Age","Copper Age"]}},
+ {c:1,q:{tr:"1071 Malazgirt Savaşı kimler arasında yapılmıştır?",fr:"Entre qui s'est déroulée la bataille de Manzikert (1071) ?",en:"Between whom was the 1071 Battle of Manzikert fought?"},o:{tr:["Osmanlı - Bizans","Büyük Selçuklu - Bizans","Hun - Çin","Göktürk - Sasani"],fr:["Ottomans - Byzantins","Grands Seldjoukides - Byzantins","Huns - Chinois","Köktürks - Sassanides"],en:["Ottomans - Byzantines","Great Seljuks - Byzantines","Huns - Chinese","Göktürks - Sasanians"]}},
+ {c:0,q:{tr:"Tarihte bilinen ilk yazılı antlaşma hangisidir?",fr:"Quel est le premier traité écrit connu de l'Histoire ?",en:"What is the first known written treaty in history?"},o:{tr:["Kadeş Antlaşması","Lozan Antlaşması","Versay Antlaşması","Sevr Antlaşması"],fr:["Le traité de Kadesh","Le traité de Lausanne","Le traité de Versailles","Le traité de Sèvres"],en:["Treaty of Kadesh","Treaty of Lausanne","Treaty of Versailles","Treaty of Sèvres"]}},
+ {c:0,q:{tr:"\"Tarihin babası\" olarak anılan kişi kimdir?",fr:"Qui est surnommé « le père de l'Histoire » ?",en:"Who is known as the “father of history”?"},o:{tr:["Heredot","Aristoteles","Platon","Sokrates"],fr:["Hérodote","Aristote","Platon","Socrate"],en:["Herodotus","Aristotle","Plato","Socrates"]}},
+ {c:0,q:{tr:"Kavimler Göçü'nü başlatan Türk topluluğu hangisidir?",fr:"Quel peuple turc a déclenché les grandes invasions (migration des peuples) ?",en:"Which Turkic people triggered the Migration Period?"},o:{tr:["Avrupa Hunları","Uygurlar","Hazarlar","Avarlar"],fr:["Les Huns d'Europe","Les Ouïghours","Les Khazars","Les Avars"],en:["European Huns","Uyghurs","Khazars","Avars"]}},
+ {c:0,q:{tr:"Miladi takvim başlangıç olarak neyi alır?",fr:"Le calendrier grégorien (miladi) prend pour origine :",en:"The Gregorian (miladi) calendar takes as its starting point:"},o:{tr:["Hz. İsa'nın doğumu","Hicret olayı","Roma'nın kuruluşu","İlk Olimpiyat"],fr:["La naissance de Jésus","L'Hégire","La fondation de Rome","Les premiers Jeux olympiques"],en:["The birth of Jesus","The Hijra","The founding of Rome","The first Olympics"]}}
+],
+cografya:[
+ {c:1,q:{tr:"Dünya'nın kendi ekseni etrafındaki günlük hareketi sonucunda ne oluşur?",fr:"Que produit la rotation quotidienne de la Terre sur son axe ?",en:"What results from the Earth's daily rotation on its axis?"},o:{tr:["Mevsimler","Gece ve gündüz","Gelgit","İklim kuşakları"],fr:["Les saisons","Le jour et la nuit","Les marées","Les zones climatiques"],en:["The seasons","Day and night","Tides","Climate zones"]}},
+ {c:2,q:{tr:"Dünya'nın Güneş çevresindeki bir tam turu yaklaşık ne kadar sürer?",fr:"Combien de temps dure environ une révolution de la Terre autour du Soleil ?",en:"How long does one revolution of the Earth around the Sun take?"},o:{tr:["1 gün","1 ay","1 yıl","10 yıl"],fr:["1 jour","1 mois","1 an","10 ans"],en:["1 day","1 month","1 year","10 years"]}},
+ {c:0,q:{tr:"Başlangıç meridyeni (0°) hangi yerden geçer?",fr:"Par où passe le méridien d'origine (0°) ?",en:"Where does the prime meridian (0°) pass?"},o:{tr:["Greenwich","Ekvator","Paris","Roma"],fr:["Greenwich","L'équateur","Paris","Rome"],en:["Greenwich","The Equator","Paris","Rome"]}},
+ {c:1,q:{tr:"Yüz ölçümü en büyük kıta hangisidir?",fr:"Quel est le plus grand continent par superficie ?",en:"Which is the largest continent by area?"},o:{tr:["Afrika","Asya","Avrupa","Amerika"],fr:["L'Afrique","L'Asie","L'Europe","L'Amérique"],en:["Africa","Asia","Europe","America"]}},
+ {c:1,q:{tr:"Atmosferde en çok bulunan gaz hangisidir?",fr:"Quel est le gaz le plus abondant dans l'atmosphère ?",en:"Which gas is most abundant in the atmosphere?"},o:{tr:["Oksijen","Azot","Karbondioksit","Hidrojen"],fr:["L'oxygène","L'azote","Le dioxyde de carbone","L'hydrogène"],en:["Oxygen","Nitrogen","Carbon dioxide","Hydrogen"]}},
+ {c:0,q:{tr:"Türkiye hangi yarım kürede yer alır?",fr:"Dans quel hémisphère se trouve la Turquie ?",en:"In which hemisphere is Türkiye located?"},o:{tr:["Kuzey yarım küre","Güney yarım küre","Kutup bölgesi","Ekvator üzerinde"],fr:["L'hémisphère nord","L'hémisphère sud","La région polaire","Sur l'équateur"],en:["Northern Hemisphere","Southern Hemisphere","Polar region","On the Equator"]}},
+ {c:2,q:{tr:"Fiziki haritalarda yükseltisi en fazla olan yerler hangi renkle gösterilir?",fr:"Sur les cartes physiques, quelle couleur représente les altitudes les plus élevées ?",en:"On physical maps, which colour shows the highest elevations?"},o:{tr:["Yeşil","Sarı","Kahverengi","Mavi"],fr:["Vert","Jaune","Marron","Bleu"],en:["Green","Yellow","Brown","Blue"]}},
+ {c:1,q:{tr:"İki meridyen arasındaki yerel saat farkı kaç dakikadır?",fr:"Quelle est la différence d'heure locale entre deux méridiens ?",en:"What is the local time difference between two meridians?"},o:{tr:["1 dakika","4 dakika","15 dakika","60 dakika"],fr:["1 minute","4 minutes","15 minutes","60 minutes"],en:["1 minute","4 minutes","15 minutes","60 minutes"]}},
+ {c:1,q:{tr:"Su buharının yoğuşması sonucu oluşan olay hangisidir?",fr:"Quel phénomène résulte de la condensation de la vapeur d'eau ?",en:"Which phenomenon results from the condensation of water vapour?"},o:{tr:["Buharlaşma","Yağış","Erime","Donma"],fr:["L'évaporation","Les précipitations","La fonte","Le gel"],en:["Evaporation","Precipitation","Melting","Freezing"]}},
+ {c:1,q:{tr:"Ekvator'un uzunluğu yaklaşık kaç kilometredir?",fr:"Quelle est la longueur approximative de l'équateur ?",en:"What is the approximate length of the Equator?"},o:{tr:["10.000 km","40.000 km","100.000 km","1.000 km"],fr:["10 000 km","40 000 km","100 000 km","1 000 km"],en:["10,000 km","40,000 km","100,000 km","1,000 km"]}}
+]
+};
+
+/* ===== Sıralı soru listesi ===== */
+const FLAT = [];
+SUBJECTS.forEach(s=>{ Q[s.id].forEach((it,i)=>FLAT.push({subj:s, idx:i, ...it})); });
+const TOTAL = FLAT.length; // 90
+
+/* ===== Durum ===== */
+let lang = "tr";
+let user = null; // {name, pass, idx, correct, code}
+
+const USERS_KEY = "kto90_users";
+const USED_KEY  = "kto90_usedcodes";
+
+function getUsers(){ try{return JSON.parse(localStorage.getItem(USERS_KEY))||{};}catch(e){return {};} }
+function saveUsers(u){ localStorage.setItem(USERS_KEY, JSON.stringify(u)); }
+function saveUser(){ const all=getUsers(); all[user.name]=user; saveUsers(all); }
+
+function getUsed(){ try{return JSON.parse(localStorage.getItem(USED_KEY))||[];}catch(e){return [];} }
+function assignCode(){
+  const used=getUsed();
+  const free=CODES.filter(c=>!used.includes(c));
+  const pool = free.length? free : CODES;
+  const code = pool[Math.floor(Math.random()*pool.length)];
+  if(!used.includes(code)){ used.push(code); localStorage.setItem(USED_KEY,JSON.stringify(used)); }
+  return code;
+}
+
+/* ===== Ekranlar ===== */
+function show(id){
+  ["login","game","result"].forEach(s=>document.getElementById(s).classList.add("hidden"));
+  document.getElementById(id).classList.remove("hidden");
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+
+/* ===== Dil ===== */
+function setLang(l){
+  lang=l; document.documentElement.lang=l;
+  document.querySelectorAll("#langsel button").forEach(b=>b.classList.toggle("active",b.dataset.l===l));
+  applyTexts();
+}
+function applyTexts(){
+  const t=T[lang];
+  document.getElementById("brandTitle").textContent=t.brand;
+  // login
+  document.getElementById("loginTitle").textContent=t.loginTitle;
+  document.getElementById("loginSub").textContent=t.loginSub;
+  document.getElementById("lblUser").textContent=t.lblUser;
+  document.getElementById("lblPass").textContent=t.lblPass;
+  document.getElementById("loginBtn").textContent=t.loginBtn;
+  // game
+  document.getElementById("exitBtn").textContent=t.exit;
+  document.getElementById("rExitBtn").textContent=t.rExit;
+  document.getElementById("copyBtn").textContent=t.copy;
+  // re-render active screen content
+  if(!document.getElementById("game").classList.contains("hidden")) renderQuestion();
+  if(!document.getElementById("result").classList.contains("hidden")) renderResult();
+}
+
+/* ===== Giriş ===== */
+function doLogin(){
+  const t=T[lang], msg=document.getElementById("loginMsg");
+  const name=document.getElementById("inpUser").value.trim();
+  const pass=document.getElementById("inpPass").value;
+  msg.className="msg";
+  if(!name||!pass){ msg.classList.add("err"); msg.textContent=t.mErrEmpty; return; }
+  const all=getUsers();
+  if(all[name]){
+    if(all[name].pass!==pass){ msg.classList.add("err"); msg.textContent=t.mErrPass; return; }
+    user=all[name];
+    if(!user.answers) user.answers=[];
+    msg.classList.add("ok"); msg.textContent=t.mWelcome;
+  }else{
+    user={name, pass, idx:0, correct:0, code:null, answers:[]};
+    saveUser();
+    msg.classList.add("ok"); msg.textContent=t.mNew;
+  }
+  document.getElementById("inpPass").value="";
+  if(user.idx>=TOTAL){ renderResult(); show("result"); }
+  else { show("game"); renderQuestion(); }
+}
+
+/* ===== Oyun ===== */
+function renderQuestion(){
+  const t=T[lang], it=FLAT[user.idx];
+  const pct=Math.round(user.idx/TOTAL*100);
+  document.getElementById("progFill").style.width=pct+"%";
+  document.getElementById("progLabel").textContent=t.progLabel+": "+user.idx+" / "+TOTAL;
+  document.getElementById("progUser").textContent="👤 "+user.name;
+  document.getElementById("subjBadge").innerHTML=it.subj.icon+" "+it.subj.name[lang]+" • "+(it.idx+1)+"/10";
+  document.getElementById("qText").textContent=it.q[lang];
+  const wrap=document.getElementById("answers");
+  wrap.innerHTML=it.o[lang].map((o,j)=>
+    `<button class="ans" data-j="${j}"><span class="lab">${"ABCD"[j]}</span><span>${esc(o)}</span></button>`).join("");
+  wrap.querySelectorAll(".ans").forEach(b=>b.addEventListener("click",()=>answer(+b.dataset.j)));
+}
+function answer(j){
+  const it=FLAT[user.idx];
+  const btns=document.querySelectorAll("#answers .ans");
+  btns.forEach(b=>b.classList.add("disabled"));
+  btns[it.c].classList.add("correct");
+  user.answers[user.idx]=j;
+  if(j===it.c){ user.correct++; beep(660,.08); beep(880,.09,.08); }
+  else { btns[j].classList.add("wrong"); beep(180,.18); }
+  user.idx++;
+  saveUser();
+  setTimeout(()=>{
+    if(user.idx>=TOTAL){ renderResult(); show("result"); }
+    else renderQuestion();
+  },950);
+}
+
+/* ===== Sonuç ===== */
+function renderResult(){
+  const t=T[lang];
+  if(!user.code){ user.code=assignCode(); saveUser(); }
+  document.getElementById("progFill").style.width="100%";
+  document.getElementById("rTitle").textContent=t.rTitle;
+  document.getElementById("rScore").textContent=user.correct+" / "+TOTAL;
+  document.getElementById("rDetail").textContent=t.rDetail(user.correct);
+  document.getElementById("rCodeIntro").textContent=t.rCodeIntro;
+  document.getElementById("rCodeLabel").textContent=t.rCodeLabel;
+  document.getElementById("rCode").textContent=user.code;
+  document.getElementById("copyMsg").textContent="";
+  buildReport();
+  confetti(140);
+}
+function buildReport(){
+  const t=T[lang];
+  let html="";
+  SUBJECTS.forEach(s=>{
+    const items=FLAT.map((it,gi)=>({it,gi})).filter(x=>x.it.subj.id===s.id);
+    let right=0;
+    let rows="";
+    items.forEach((x,k)=>{
+      const it=x.it, chosen=user.answers[x.gi];
+      const isOk = chosen===it.c;
+      if(isOk) right++;
+      const correctTxt=it.o[lang][it.c];
+      const chosenTxt = (chosen===undefined||chosen===null)? t.noAns : it.o[lang][chosen];
+      let ansLine = isOk
+        ? `<b class="good">${esc(chosenTxt)}</b>`
+        : `${t.yourAns}: <b class="bad">${esc(chosenTxt)}</b> &nbsp;•&nbsp; ${t.correctAns}: <b class="good">${esc(correctTxt)}</b>`;
+      rows+=`<div class="ritem ${isOk?'ok':'no'}">
+        <div class="rq"><span class="mk">${isOk?'✓':'✗'}</span>${k+1}. ${esc(it.q[lang])}</div>
+        <div class="ra">${ansLine}</div></div>`;
+    });
+    html+=`<div class="rsubj"><span>${s.icon} ${esc(s.name[lang])}</span><span class="sc">${right}/10</span></div>${rows}`;
+  });
+  document.getElementById("report").innerHTML=html;
+  const btn=document.getElementById("reportBtn");
+  const hidden=document.getElementById("report").classList.contains("hidden");
+  btn.textContent = hidden ? t.reportShow : t.reportHide;
+}
+function toggleReport(){
+  const rep=document.getElementById("report");
+  rep.classList.toggle("hidden");
+  document.getElementById("reportBtn").textContent =
+    rep.classList.contains("hidden") ? T[lang].reportShow : T[lang].reportHide;
+}
+function copyCode(){
+  const t=T[lang];
+  navigator.clipboard.writeText(user.code).then(()=>{
+    document.getElementById("copyMsg").textContent=t.copied;
+  }).catch(()=>{
+    document.getElementById("copyMsg").textContent=user.code;
+  });
+}
+function logout(){
+  user=null;
+  document.getElementById("inpUser").value="";
+  document.getElementById("inpPass").value="";
+  document.getElementById("loginMsg").textContent="";
+  show("login");
+}
+
+/* ===== Yardımcı ===== */
+function esc(t){return String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
+let actx=null;
+function beep(freq,dur,delay=0){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+  const tm=actx.currentTime+delay,osc=actx.createOscillator(),g=actx.createGain();
+  osc.frequency.value=freq;osc.type="sine";g.gain.setValueAtTime(.0001,tm);
+  g.gain.exponentialRampToValueAtTime(.16,tm+.01);g.gain.exponentialRampToValueAtTime(.0001,tm+dur);
+  osc.connect(g);g.connect(actx.destination);osc.start(tm);osc.stop(tm+dur+.02);}catch(e){}}
+const canvas=document.getElementById("fx"),ctx=canvas.getContext("2d");let parts=[];
+function rs(){canvas.width=innerWidth;canvas.height=innerHeight;}rs();addEventListener("resize",rs);
+function confetti(n){const cols=["#6c8bff","#a06bff","#34d399","#fbbf24","#fb7185","#22d3ee"];
+  for(let i=0;i<n;i++)parts.push({x:innerWidth/2+(Math.random()-.5)*220,y:innerHeight/3,
+    vx:(Math.random()-.5)*9,vy:Math.random()*-11-3,g:.32+Math.random()*.2,s:5+Math.random()*7,
+    c:cols[i%cols.length],r:Math.random()*6,vr:(Math.random()-.5)*.4,life:100});
+  if(!parts._run){parts._run=true;raf();}}
+function raf(){ctx.clearRect(0,0,canvas.width,canvas.height);parts=parts.filter(p=>p.life>0);
+  parts.forEach(p=>{p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.life--;ctx.save();ctx.translate(p.x,p.y);
+    ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.globalAlpha=Math.max(0,p.life/100);
+    ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);ctx.restore();});
+  if(parts.length)requestAnimationFrame(raf);else parts._run=false;}
+
+/* ===== Olaylar / init ===== */
+document.querySelectorAll("#langsel button").forEach(b=>b.addEventListener("click",()=>setLang(b.dataset.l)));
+document.getElementById("loginBtn").addEventListener("click",doLogin);
+document.getElementById("inpPass").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin();});
+document.getElementById("exitBtn").addEventListener("click",logout);
+document.getElementById("rExitBtn").addEventListener("click",logout);
+document.getElementById("copyBtn").addEventListener("click",copyCode);
+document.getElementById("reportBtn").addEventListener("click",toggleReport);
+setLang("tr");
+</script>
+</body>
+</html>
